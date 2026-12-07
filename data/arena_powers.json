@@ -1,0 +1,21 @@
+{
+  "elements": {
+    "Fire": {"color": "#ff884d", "damage": 30, "speed": 490, "height": 65, "life": 2.2, "delay": 0, "trait": "fire"},
+    "Frost": {"color": "#91e3ff", "damage": 19, "speed": 350, "height": 65, "life": 2.4, "delay": 0, "trait": "freeze"},
+    "Lightning": {"color": "#fff190", "damage": 25, "speed": 0, "height": 65, "life": 0.65, "delay": 0.38, "trait": "lightning"}
+  },
+  "player_elements": {"Samurai": "Fire", "Ninja": "Lightning", "Ronin": "Frost"},
+  "enemy_range": 510,
+  "animals": {
+    "min_interval": 9,
+    "max_interval": 17,
+    "warning": 0.85,
+    "charge_time": 3.8,
+    "height_limit": 44,
+    "reach": 30,
+    "species": [
+      {"name": "Ghost Fox", "color": "#b9a8f2", "speed": 460, "damage": 9},
+      {"name": "Moss Boar", "color": "#a5b879", "speed": 350, "damage": 14}
+    ]
+  }
+}
