@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SPECIAL_COST := 40
+const BALANCE = preload("res://data/arena_powers.json")
 
 var x := 0.0
 var height := 0.0
@@ -24,6 +25,9 @@ var counter := 0.0
 var knockdown := 0.0
 var poison := 0.0
 var freeze := 0.0
+var freeze_immunity := 0.0
+var special_cooldown := 0.0
+var special_interval := float(BALANCE.data.special_cooldown)
 var guard_time := 0.0
 var guard_lock := 0.0
 var block := false
@@ -59,6 +63,8 @@ func reset(position: float) -> void:
 	knockdown = 0
 	poison = 0
 	freeze = 0
+	freeze_immunity = 0
+	special_cooldown = 0
 	guard_time = 0
 	guard_lock = 0
 	block = false
@@ -86,6 +92,7 @@ func move_set(kind: String) -> void:
 			duration = 0.66
 		"special":
 			ki -= SPECIAL_COST
+			special_cooldown = special_interval
 			startup = 0.36
 			active = 0.18
 			duration = 0.86
@@ -94,8 +101,15 @@ func move_set(kind: String) -> void:
 			active = 0.22
 			duration = 1.01
 
+func can_use_special() -> bool:
+	return ki >= SPECIAL_COST and special_cooldown <= 0
+
+func apply_freeze() -> void:
+	if freeze <= 0 and freeze_immunity <= 0:
+		freeze = BALANCE.data.freeze.duration
+
 func request(kind: String, limit: int) -> void:
-	if stun > 0 or dash > 0 or freeze > 0 or knockdown > 0 or (kind == "special" and ki < SPECIAL_COST):
+	if stun > 0 or dash > 0 or freeze > 0 or knockdown > 0 or (kind == "special" and not can_use_special()):
 		return
 	if attack.is_empty():
 		chain = 0
@@ -108,7 +122,16 @@ func dodge() -> void:
 		dash = 0.20
 		dodge_cd = recovery
 
-func tick(dt: float, direction: float, holding: bool, down: bool, jump: bool, limit: int) -> void:
+func tick(dt: float, direction: float, holding: bool, down: bool, jump: bool, limit: int, dodge_pressed: bool = false) -> void:
+	special_cooldown = maxf(0, special_cooldown - dt)
+	if freeze > 0:
+		freeze = maxf(0, freeze - dt)
+		if freeze == 0:
+			freeze_immunity = BALANCE.data.freeze.immunity
+	else:
+		freeze_immunity = maxf(0, freeze_immunity - dt)
+	if dodge_pressed:
+		dodge()
 	counter = maxf(0, counter - dt)
 	knockdown = maxf(0, knockdown - dt)
 	guard_lock = maxf(0, guard_lock - dt)
@@ -122,7 +145,6 @@ func tick(dt: float, direction: float, holding: bool, down: bool, jump: bool, li
 	else:
 		stamina = minf(100, stamina + dt * 28)
 	stun = maxf(0, stun - dt)
-	freeze = maxf(0, freeze - dt)
 	dodge_cd = maxf(0, dodge_cd - dt)
 	combo_time = maxf(0, combo_time - dt)
 	if combo_time == 0:
@@ -155,5 +177,5 @@ func tick(dt: float, direction: float, holding: bool, down: bool, jump: bool, li
 			if not queued.is_empty():
 				var next := queued
 				queued = ""
-				if (next != "light" or chain < limit) and (next != "special" or ki >= SPECIAL_COST):
+				if (next != "light" or chain < limit) and (next != "special" or can_use_special()):
 					move_set(next)

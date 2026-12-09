@@ -46,3 +46,9 @@ static func draw_animal(stage: Node2D, animal: Dictionary) -> void:
 	if not fox:
 		var tusk := head + Vector2(face * 8, 5)
 		stage.draw_line(tusk, tusk + Vector2(face * 8, -6), Color("fff3c7"), 3, true)
+
+static func draw_animal_target(stage: Node2D, animal: Dictionary) -> void:
+	var at: Vector2 = Vector2(animal.target.x, 374.0 - animal.target.height) + stage.jolt
+	var arrow := PackedVector2Array([at + Vector2(-12, -14), at + Vector2(12, -14), at])
+	stage.draw_colored_polygon(arrow, Color(animal.species.color))
+	stage.draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[0]]), Color("302541"), 2, true)

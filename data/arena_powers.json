@@ -1,21 +1,30 @@
 {
   "elements": {
-    "Fire": {"color": "#ff884d", "damage": 30, "speed": 490, "height": 65, "life": 2.2, "delay": 0, "trait": "fire"},
-    "Frost": {"color": "#91e3ff", "damage": 19, "speed": 350, "height": 65, "life": 2.4, "delay": 0, "trait": "freeze"},
-    "Lightning": {"color": "#fff190", "damage": 25, "speed": 0, "height": 65, "life": 0.65, "delay": 0.38, "trait": "lightning"}
+    "Fire": {"color": "#ff884d", "damage": 33.5, "speed": 490, "height": 65, "life": 2.2, "delay": 0, "trait": "fire"},
+    "Frost": {"color": "#91e3ff", "damage": 26, "speed": 280, "height": 65, "life": 2.4, "delay": 0, "trait": "freeze"},
+    "Lightning": {"color": "#fff190", "damage": 26, "speed": 0, "height": 65, "life": 0.27, "delay": 0, "trait": "lightning"}
   },
   "player_elements": {"Samurai": "Fire", "Ninja": "Lightning", "Ronin": "Frost"},
-  "enemy_range": 510,
+  "enemy_range": 320,
+  "freeze": {"duration": 0.65, "immunity": 2},
+  "special_cooldown": 4,
+  "boss_special_intervals": [8, 7, 6, 5, 4],
+  "special_warning_by_arena": [0.9, 0.9, 0.6, 0.6, 0.6],
+  "signature_lightning": {"life": 0.33, "emperor_life": 0.55},
   "animals": {
     "min_interval": 9,
+    "max_per_round": 3,
+    "early_max_per_round": 2,
+    "early_match_count": 10,
+    "spawn_cutoff": 10,
     "max_interval": 17,
-    "warning": 0.85,
+    "warning": 1.0,
     "charge_time": 3.8,
     "height_limit": 44,
-    "reach": 30,
+    "reach": 26,
     "species": [
-      {"name": "Ghost Fox", "color": "#b9a8f2", "speed": 460, "damage": 9},
-      {"name": "Moss Boar", "color": "#a5b879", "speed": 350, "damage": 14}
+      {"name": "Ghost Fox", "color": "#b9a8f2", "speed": 460, "damage_fraction": 0.08},
+      {"name": "Moss Boar", "color": "#a5b879", "speed": 350, "damage_fraction": 0.10}
     ]
   }
 }

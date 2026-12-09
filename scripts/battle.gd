@@ -4,7 +4,9 @@ const Campaign = preload("res://scripts/campaign.gd")
 
 func setup(profile: Dictionary, number: int) -> void:
 	index = number
+	animal_hits = 0
 	difficulty = number + 1
+	enemy.special_interval = powers.boss_special_interval(index)
 	var stats: Array = Campaign.CLASSES[profile.fighter]
 	var skills: Array = profile.skills
 	player.style = profile.fighter
@@ -46,7 +48,7 @@ func reset_round() -> void:
 	fight_call = 0
 	banner = "ROUND %d" % (rounds[0] + rounds[1] + 1)
 	projectiles.clear()
-	powers.reset(rng)
+	powers.reset(rng, index)
 	sounds.append("gong")
 
 func step(dt: float, controls: Dictionary) -> void:
@@ -86,22 +88,32 @@ func step(dt: float, controls: Dictionary) -> void:
 	var distance := absf(gap)
 	var limit := 1 + int(float(index) / 6)
 	limit = mini(5, limit)
-	if controls.dodge:
+	var dodge_was_active := player.dash > 0
+	var dodge_on_thaw: bool = controls.dodge and player.freeze > 0
+	if controls.dodge and not dodge_on_thaw:
 		player.dodge()
-		if player.dash > 0:
-			sounds.append("dodge")
-	if (controls.light or controls.heavy) and player.attack.is_empty() and not controls.block:
-		sounds.append("swing")
+	var previous_attack := player.attack
 	if controls.special and not controls.block and player.ki < Fighter.SPECIAL_COST:
 		var needed := Fighter.SPECIAL_COST - floori(player.ki)
 		effects.append({"x": player.x, "y": 465.0 - player.height, "life": 0.65, "color": Color("efd6a0"), "text": "NEED %d MORE KI" % needed})
 	for kind in ["special", "heavy", "light"]:
 		if controls[kind] and not controls.block:
+			if kind == "special" and not player.can_use_special():
+				continue
 			player.request(kind, 3)
 			break
 	ai(dt, distance, limit)
-	player.tick(dt, controls.move, controls.block, controls.crouch, controls.jump, 3)
+	var player_was_frozen := player.freeze > 0
+	var enemy_was_frozen := enemy.freeze > 0
+	player.tick(dt, controls.move, controls.block, controls.crouch, controls.jump, 3, dodge_on_thaw)
+	# An attack started from the combo queue has a freshly reset clock.
+	if player.attack in ["light", "heavy"] and (previous_attack.is_empty() or player.clock == 0):
+		sounds.append("swing")
+	if controls.dodge and not dodge_was_active and player.dash > 0:
+		sounds.append("dodge")
 	enemy.tick(dt, intent, guarding, ducking, false, limit)
+	if (player_was_frozen and player.freeze == 0) or (enemy_was_frozen and enemy.freeze == 0):
+		sounds.append("freeze_end")
 	if absf(enemy.x - player.x) < 78 and absf(enemy.height - player.height) < 65 and player.dash <= 0 and enemy.dash <= 0:
 		var side := signf(gap) if absf(gap) > 0.5 else 1.0
 		var middle := clampf((enemy.x + player.x) / 2.0, 117.0, 1163.0)
@@ -111,7 +123,7 @@ func step(dt: float, controls: Dictionary) -> void:
 	resolve_attack(enemy, player)
 	update_projectiles(dt)
 	if player.hp > 0 and enemy.hp > 0 and timer > 0:
-		powers.step(dt, rng, player, enemy, hit, effects)
+		powers.step(dt, rng, player, enemy, hit, timer, sounds)
 	if player.hp <= 0 or enemy.hp <= 0 or timer <= 0:
 		var ratio_p := player.hp / player.max_hp
 		var ratio_e := enemy.hp / enemy.max_hp
@@ -177,7 +189,7 @@ func ai(dt: float, distance: float, limit: int) -> void:
 		if phase > 1:
 			enemy.startup *= 0.84
 		signature = maxf(2.9, 12 - difficulty * 0.32 - (phase - 1) * 1.3)
-	elif distance <= powers.enemy_range() and enemy.ki >= Fighter.SPECIAL_COST:
+	elif distance <= powers.enemy_range() and enemy.can_use_special():
 		enemy.request("special", limit)
 	elif distance <= reach:
 		if index > 5 and (player.stun > 0 or player.clock > player.startup + player.active) and not player.attack.is_empty():

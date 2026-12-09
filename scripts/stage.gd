@@ -85,6 +85,11 @@ func _draw() -> void:
 			ArenaEffects.draw_animal(self, battle.powers.animal)
 		draw_fighter(battle.player, true)
 		draw_fighter(battle.enemy, false)
+		var animal: Dictionary = battle.powers.animal
+		if not animal.is_empty() and animal.warning > 0 and battle.between <= 0 and not battle.finished:
+			ArenaEffects.draw_animal_target(self, animal)
+			var target_name := "YOU" if animal.target == battle.player else "BOSS"
+			centered("%s -> %s" % [animal.species.name, target_name], Vector2(640, 225) + jolt, 18, sans, Color(animal.species.color))
 		for effect in battle.effects:
 			draw_effect(effect)
 		draw_hud()
@@ -269,8 +274,10 @@ func draw_hud() -> void:
 	bar(Vector2(52, 99), 171, battle.player.stamina / 100.0, Color("c7a371"), false, 3)
 	bar(Vector2(1057, 99), 171, battle.enemy.stamina / 100.0, Color("c7a371"), true, 3)
 	var ki := floori(battle.player.ki)
-	var ki_ready := ki >= Fighter.SPECIAL_COST
+	var ki_ready := battle.player.can_use_special()
 	var special_status := "%d Ki · Special ready" % ki if ki_ready else "%d / %d Ki for special" % [ki, Fighter.SPECIAL_COST]
+	if battle.player.special_cooldown > 0 and not ki_ready:
+		special_status = "%d Ki · Special in %.1f s" % [ki, battle.player.special_cooldown]
 	var ki_marker := 52 + 294 * Fighter.SPECIAL_COST / battle.player.max_ki
 	draw_line(Vector2(ki_marker, 81), Vector2(ki_marker, 92), PAPER, 2)
 	draw_string(sans, Vector2(52, 142), special_status, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GOLD if ki_ready else PAPER)

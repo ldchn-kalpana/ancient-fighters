@@ -427,6 +427,8 @@ func results_screen() -> void:
 	var fraction := 1.0 if profile.level == 30 else float(profile.xp) / xp_max
 	if fraction > 0:
 		box(Rect2(83, 539, 488 * fraction, 5), GOLD)
+	if battle.animal_hits > 0:
+		label("Animal hits: %d" % battle.animal_hits, Vector2(82, 570), 17, MUTED)
 	if final_win:
 		action("See ending", Vector2(57, 609), Vector2(170, 49), navigate("ending"), true)
 	elif not battle.won:
